@@ -123,6 +123,13 @@ export default function RecommendationsPage() {
     if (pd) setStyleDNA(JSON.parse(pd));
 
     fetchRecommendations(pv, pb, "everyday");
+
+    // Auto-fetch lookalikes in parallel
+    setLoadingLookalikes(true);
+    fetchLookalikes(pv, pb).then(results => {
+      setLookalikes(results);
+      setLoadingLookalikes(false);
+    });
   }, [router]);
 
   const fetchRecommendations = async (vibe: VibeProfile, body: BodyProfile, occ: string) => {
@@ -166,14 +173,6 @@ export default function RecommendationsPage() {
     finally { setRefreshing(false); setLoading(false); }
   };
 
-  const handleFindLookalikes = async () => {
-    if (!vibeProfile || !bodyProfile) return;
-    setLoadingLookalikes(true);
-    const results = await fetchLookalikes(vibeProfile, bodyProfile);
-    setLookalikes(results);
-    setLoadingLookalikes(false);
-  };
-
   if (loading) {
     return (
       <div className="min-h-screen bg-black flex items-center justify-center">
@@ -187,163 +186,176 @@ export default function RecommendationsPage() {
   const bgImage = vibeProfile ? getBackground(vibeProfile) : DEFAULT_BG;
 
   return (
-    <main className="min-h-screen bg-black">
+    <main className="min-h-screen bg-[#060606]">
 
-      {/* Hero background */}
-      <div className="relative h-[55vh] min-h-[400px] overflow-hidden">
+      {/* Hero — Unsplash photo */}
+      <div className="relative h-[58vh] min-h-[420px] overflow-hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={bgImage} alt="" className="absolute inset-0 w-full h-full object-cover" />
-        <div className="absolute inset-0" style={{ background: "linear-gradient(to bottom, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.92) 100%)" }} />
+        <div className="absolute inset-0" style={{ background: "linear-gradient(to bottom, rgba(0,0,0,0.25) 0%, rgba(6,6,6,0.85) 100%)" }} />
 
         <nav className="relative z-10 flex items-center justify-between px-8 py-6">
-          <Link href="/" className="text-xs tracking-[0.2em] uppercase text-white/40 hover:text-white transition-colors">FitVision</Link>
-          <Link href="/profile" className="text-[11px] tracking-widest uppercase text-white/25 hover:text-white/60 transition-colors">Profile →</Link>
+          <Link href="/" className="text-xs tracking-[0.2em] uppercase text-white/50 hover:text-white transition-colors">FitVision</Link>
+          <Link href="/profile" className="text-[11px] tracking-widest uppercase text-white/30 hover:text-white/70 transition-colors">Profile →</Link>
         </nav>
 
         {/* Hero content */}
-        <div className="absolute bottom-0 left-0 right-0 px-8 pb-10">
+        <div className="absolute bottom-0 left-0 right-0 px-8 pb-12">
           <div className="max-w-7xl mx-auto">
-            <p className="text-[10px] tracking-widest uppercase text-white/30 mb-2">Your Style DNA</p>
+            <p className="text-[10px] tracking-[0.3em] uppercase mb-4" style={{ color: colors ? `${colors.primary}dd` : "rgba(255,255,255,0.45)" }}>
+              Style DNA
+            </p>
 
-            {/* Emotional punch line */}
             {styleDNA && (
               <p
-                className="text-white mb-3"
+                className="mb-4"
                 style={{
                   fontFamily: "var(--font-playfair, serif)",
-                  fontSize: "clamp(1.6rem, 4vw, 2.8rem)",
+                  fontSize: "clamp(2rem, 5vw, 3.4rem)",
                   fontWeight: 400,
                   fontStyle: "italic",
-                  lineHeight: 1.2,
+                  lineHeight: 1.15,
+                  color: "#fff",
+                  textShadow: "0 2px 30px rgba(0,0,0,0.9)",
+                  letterSpacing: "-0.01em",
                 }}
               >
                 {styleDNA.headline}
               </p>
             )}
 
-            {/* Vibe words as tags */}
-            {vibeProfile && (
-              <div className="flex flex-wrap gap-2 mb-5">
-                {vibeProfile.vibeWords.map(w => (
-                  <span
-                    key={w}
-                    className="text-xs px-3 py-1 capitalize font-medium"
-                    style={{ background: colors ? `${colors.primary}25` : "rgba(255,255,255,0.1)", color: colors?.primary || "white", border: `1px solid ${colors?.primary || "#fff"}30` }}
-                  >
-                    {w}
-                  </span>
-                ))}
-              </div>
+            {styleDNA?.summary && (
+              <p className="text-white/60 text-sm mb-5 max-w-lg" style={{ fontWeight: 300, textShadow: "0 1px 8px rgba(0,0,0,0.8)" }}>
+                {styleDNA.summary}
+              </p>
             )}
 
-            {/* Vibe palette */}
-            {colors && (
-              <div className="flex items-center gap-2">
-                {[colors.primary, colors.secondary1, colors.secondary2].map((c, i) => (
-                  <div key={i} className="w-5 h-5 rounded-sm border border-white/10" style={{ backgroundColor: c }} />
-                ))}
-              </div>
-            )}
+            <div className="flex flex-wrap items-center gap-3">
+              {vibeProfile?.vibeWords.map(w => (
+                <span
+                  key={w}
+                  className="text-xs px-3 py-1.5 capitalize font-semibold tracking-wide"
+                  style={{
+                    background: colors ? `${colors.primary}30` : "rgba(255,255,255,0.12)",
+                    color: "#fff",
+                    border: `1px solid rgba(255,255,255,0.25)`,
+                    backdropFilter: "blur(10px)",
+                  }}
+                >
+                  {w}
+                </span>
+              ))}
+              {colors && [colors.primary, colors.secondary1, colors.secondary2].map((c, i) => (
+                <div key={i} className="w-4 h-4 rounded-full border border-white/20" style={{ backgroundColor: c, boxShadow: `0 0 8px ${c}80` }} />
+              ))}
+            </div>
           </div>
         </div>
       </div>
 
+      {/* Content — vivid synthesized gradient */}
+      <div
+        style={colors ? {
+          background: `
+            radial-gradient(ellipse 110% 55% at -5% 10%, ${colors.primary}32 0%, transparent 48%),
+            radial-gradient(ellipse 90% 70% at 105% 40%, ${colors.secondary1}28 0%, transparent 48%),
+            radial-gradient(ellipse 80% 90% at 45% 105%, ${colors.secondary2}24 0%, transparent 50%),
+            radial-gradient(ellipse 60% 40% at 60% 5%, ${colors.secondary1}14 0%, transparent 40%),
+            #060606
+          `,
+        } : { background: "#060606" }}
+      >
       <div className="max-w-7xl mx-auto px-8 py-10">
 
         {/* Style chart + Inspirations */}
-        <div className="grid md:grid-cols-2 gap-4 mb-8">
+        <div className="grid md:grid-cols-2 gap-3 mb-6">
 
           {styleParams.length > 0 && colors && (
-            <div className="border border-white/[0.06] bg-[#080808] p-6">
-              <p className="text-[10px] tracking-widest uppercase text-white/20 mb-5">Style Profile</p>
-              <div className="space-y-3">
-                {styleParams.map((p) => (
-                  <div key={p.label} className="flex items-center gap-4">
-                    <span className="text-[10px] tracking-widest uppercase text-white/25 w-20 shrink-0">{p.label}</span>
-                    <div className="flex-1 h-[2px] bg-white/[0.05]">
-                      <div className="h-full" style={{ width: `${p.value}%`, backgroundColor: colors.primary, transition: "width 1s ease" }} />
+            // Gradient border wrapper
+            <div className="p-px" style={{ background: `linear-gradient(135deg, ${colors.primary}50, ${colors.secondary1}25, ${colors.secondary2}30)` }}>
+              <div className="p-6 h-full" style={{ background: "#0a0a0a" }}>
+                <p className="t-label mb-5" style={{ color: colors.primary }}>Style Profile</p>
+                <div className="space-y-4">
+                  {styleParams.map((p) => (
+                    <div key={p.label} className="flex items-center gap-4">
+                      <span className="t-label text-white/45 w-20 shrink-0">{p.label}</span>
+                      <div className="flex-1 h-px bg-white/[0.08]">
+                        <div className="h-full" style={{ width: `${p.value}%`, background: `linear-gradient(90deg, ${colors.primary}, ${colors.secondary1})`, transition: "width 1.2s cubic-bezier(0.4,0,0.2,1)", boxShadow: `0 0 8px ${colors.primary}50` }} />
+                      </div>
+                      <span className="t-mono text-white/30 w-6 text-right">{p.value}</span>
                     </div>
-                    <span className="text-[10px] font-mono text-white/15 w-6 text-right">{p.value}</span>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
             </div>
           )}
 
-          {/* Inspirations from recs */}
           {inspirations.length > 0 && colors && (
-            <div className="border border-white/[0.06] bg-[#080808] p-6">
-              <p className="text-[10px] tracking-widest uppercase text-white/20 mb-5">Style Icons</p>
-              <div className="space-y-4">
-                {inspirations.slice(0, 3).map((p) => (
-                  <div key={p.name} className="flex gap-3 items-start">
-                    <div
-                      className="w-7 h-7 rounded flex items-center justify-center text-[11px] font-bold text-black shrink-0"
-                      style={{ background: `linear-gradient(135deg, ${colors.primary}, ${colors.secondary2})` }}
-                    >
-                      {p.name[0]}
-                    </div>
-                    <div>
-                      <div className="flex items-baseline gap-2 mb-0.5">
-                        <p className="text-sm text-white/70 font-medium">{p.name}</p>
-                        <p className="text-[9px] tracking-widest uppercase text-white/20">{p.role}</p>
+            <div className="p-px" style={{ background: `linear-gradient(135deg, ${colors.secondary2}40, ${colors.primary}25, ${colors.secondary1}35)` }}>
+              <div className="p-6 h-full" style={{ background: "#0a0a0a" }}>
+                <p className="t-label mb-5" style={{ color: colors.primary }}>Style Icons</p>
+                <div className="space-y-5">
+                  {inspirations.slice(0, 3).map((p) => (
+                    <div key={p.name} className="flex gap-3 items-start">
+                      <div
+                        className="w-8 h-8 flex items-center justify-center text-xs font-semibold text-black shrink-0"
+                        style={{ background: `linear-gradient(135deg, ${colors.primary}, ${colors.secondary2})` }}
+                      >
+                        {p.name[0]}
                       </div>
-                      <p className="text-xs text-white/30">{p.why}</p>
+                      <div>
+                        <p className="text-sm text-white font-medium mb-0.5" style={{ fontFamily: "var(--font-sans)" }}>{p.name}
+                          <span className="t-label text-white/30 ml-2">{p.role}</span>
+                        </p>
+                        <p className="t-body text-white/55">{p.why}</p>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
             </div>
           )}
         </div>
 
-        {/* Find Lookalikes */}
+        {/* Lookalikes */}
         <div className="mb-8">
-          {lookalikes.length === 0 ? (
-            <button
-              onClick={handleFindLookalikes}
-              disabled={loadingLookalikes}
-              className="flex items-center gap-3 px-6 py-3 border border-white/10 text-white/40 text-xs tracking-widest uppercase hover:border-white/25 hover:text-white/70 transition-all disabled:opacity-30"
-            >
+          <div className="p-px" style={{ background: colors ? `linear-gradient(135deg, ${colors.secondary1}40, ${colors.primary}20, ${colors.secondary2}35, ${colors.primary}30)` : "rgba(255,255,255,0.08)" }}>
+            <div style={{ background: "#0a0a0a" }} className="p-6">
+              <p className="t-label mb-5" style={{ color: colors?.primary || "rgba(255,255,255,0.4)" }}>Lookalikes</p>
               {loadingLookalikes ? (
-                <>
-                  <div className="w-3 h-3 border border-white/40 border-t-transparent rounded-full animate-spin" />
-                  Finding lookalikes...
-                </>
-              ) : "Find Lookalikes →"}
-            </button>
-          ) : (
-            <div className="border border-white/[0.06] bg-[#080808] p-6">
-              <div className="flex items-center justify-between mb-5">
-                <p className="text-[10px] tracking-widest uppercase text-white/20">Lookalikes</p>
-                <button onClick={() => setLookalikes([])} className="text-[9px] tracking-widest uppercase text-white/15 hover:text-white/40 transition-colors">Clear</button>
-              </div>
-              <div className="grid sm:grid-cols-2 gap-4">
-                {lookalikes.map((p) => (
-                  <div key={p.name} className="flex gap-3 items-start border border-white/[0.05] p-4">
-                    <div
-                      className="w-8 h-8 rounded flex items-center justify-center text-xs font-bold text-black shrink-0"
-                      style={{ background: colors ? `linear-gradient(135deg, ${colors.primary}, ${colors.secondary1})` : "#888" }}
-                    >
-                      {p.name[0]}
-                    </div>
-                    <div>
-                      <div className="flex items-baseline gap-2 mb-1">
-                        <p className="text-sm text-white/70 font-medium">{p.name}</p>
-                        <p className="text-[9px] tracking-widest uppercase text-white/20">{p.role}</p>
+                <div className="flex items-center gap-3 text-white/40 t-body">
+                  <div className="w-3 h-3 border border-white/25 border-t-transparent rounded-full animate-spin" />
+                  Finding your style twins...
+                </div>
+              ) : lookalikes.length > 0 ? (
+                <div className="grid sm:grid-cols-2 gap-px" style={{ background: colors ? `${colors.primary}18` : "rgba(255,255,255,0.04)" }}>
+                  {lookalikes.map((p) => (
+                    <div key={p.name} className="flex gap-3 items-start p-4" style={{ background: "#0c0c0c" }}>
+                      <div
+                        className="w-9 h-9 flex items-center justify-center text-xs font-semibold text-black shrink-0"
+                        style={{ background: colors ? `linear-gradient(135deg, ${colors.primary}, ${colors.secondary1})` : "#888" }}
+                      >
+                        {p.name[0]}
                       </div>
-                      <p className="text-xs text-white/30 mb-2">{p.why}</p>
-                      <div className="flex flex-wrap gap-1">
-                        {p.keywords.slice(0, 3).map(k => (
-                          <span key={k} className="text-[9px] px-2 py-0.5 border border-white/[0.07] text-white/25">{k}</span>
-                        ))}
+                      <div>
+                        <p className="text-sm text-white font-medium mb-0.5" style={{ fontFamily: "var(--font-sans)" }}>{p.name}
+                          <span className="t-label text-white/30 ml-2">{p.role}</span>
+                        </p>
+                        <p className="t-body text-white/55 mb-2">{p.why}</p>
+                        <div className="flex flex-wrap gap-1">
+                          {p.keywords.slice(0, 3).map(k => (
+                            <span key={k} className="t-label px-2 py-0.5 text-white/35" style={{ border: "1px solid rgba(255,255,255,0.1)" }}>{k}</span>
+                          ))}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="t-body text-white/30">No lookalikes found.</p>
+              )}
             </div>
-          )}
+          </div>
         </div>
 
         {/* Occasion filter */}
@@ -352,10 +364,10 @@ export default function RecommendationsPage() {
             <button
               key={occ}
               onClick={() => { setOccasion(occ); if (vibeProfile && bodyProfile) fetchRecommendations(vibeProfile, bodyProfile, occ); }}
-              className="px-4 py-1.5 text-[11px] tracking-widest uppercase border transition-all"
+              className="px-4 py-1.5 t-label transition-all"
               style={occasion === occ && colors
-                ? { borderColor: `${colors.primary}55`, color: colors.primary, backgroundColor: `${colors.primary}10` }
-                : { borderColor: "rgba(255,255,255,0.07)", color: "rgba(255,255,255,0.22)" }
+                ? { borderColor: `${colors.primary}80`, color: colors.primary, backgroundColor: `${colors.primary}18`, border: `1px solid ${colors.primary}80` }
+                : { border: "1px solid rgba(255,255,255,0.1)", color: "rgba(255,255,255,0.40)" }
               }
             >
               {occ}
@@ -365,14 +377,17 @@ export default function RecommendationsPage() {
 
         {/* Grid */}
         {refreshing ? (
-          <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-px bg-white/[0.02]">
-            {Array.from({ length: 6 }).map((_, i) => <div key={i} className="aspect-[3/4] bg-[#0a0a0a] animate-pulse" />)}
+          <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-px" style={{ background: "rgba(255,255,255,0.02)" }}>
+            {Array.from({ length: 6 }).map((_, i) => <div key={i} className="aspect-[3/4] animate-pulse" style={{ background: "#0a0a0a" }} />)}
           </div>
         ) : recommendations.length > 0 ? (
           <>
-            <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-px" style={{ backgroundColor: colors ? `${colors.primary}06` : "rgba(255,255,255,0.015)" }}>
+            <div
+              className="grid sm:grid-cols-2 md:grid-cols-3 gap-px"
+              style={{ background: colors ? `linear-gradient(135deg, ${colors.primary}20, ${colors.secondary1}12, ${colors.secondary2}16)` : "rgba(255,255,255,0.03)" }}
+            >
               {recommendations.map((rec, i) => (
-                <div key={rec.id} className="bg-[#080808]">
+                <div key={rec.id} style={{ background: "#080808" }}>
                   <RecommendationCard
                     recommendation={rec}
                     index={i}
@@ -383,24 +398,28 @@ export default function RecommendationsPage() {
                 </div>
               ))}
             </div>
-            <div className="mt-6 flex justify-center">
+            <div className="mt-8 flex justify-center">
               <button
                 onClick={() => vibeProfile && bodyProfile && fetchRecommendations(vibeProfile, bodyProfile, occasion)}
                 disabled={refreshing}
-                className="px-8 py-3 border border-white/08 text-white/25 text-xs tracking-widest uppercase hover:border-white/20 hover:text-white/55 transition-colors"
+                className="t-label px-8 py-3 transition-all"
+                style={{ border: "1px solid rgba(255,255,255,0.1)", color: "rgba(255,255,255,0.35)" }}
+                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = colors?.primary || "rgba(255,255,255,0.3)"; (e.currentTarget as HTMLElement).style.color = colors?.primary || "rgba(255,255,255,0.7)"; }}
+                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = "rgba(255,255,255,0.1)"; (e.currentTarget as HTMLElement).style.color = "rgba(255,255,255,0.35)"; }}
               >
-                Refresh
+                Refresh →
               </button>
             </div>
           </>
         ) : (
-          <div className="py-20 text-center border border-white/[0.04]">
-            <p className="text-white/18 text-sm mb-5">No recommendations yet.</p>
-            <button onClick={() => vibeProfile && bodyProfile && fetchRecommendations(vibeProfile, bodyProfile, occasion)} className="px-6 py-3 border border-white/12 text-white/35 text-xs tracking-widest uppercase hover:border-white/25 hover:text-white/65 transition-colors">
+          <div className="py-20 text-center" style={{ border: "1px solid rgba(255,255,255,0.05)" }}>
+            <p className="t-body text-white/30 mb-5">No recommendations yet.</p>
+            <button onClick={() => vibeProfile && bodyProfile && fetchRecommendations(vibeProfile, bodyProfile, occasion)} className="t-label px-6 py-3 text-white/45 transition-all" style={{ border: "1px solid rgba(255,255,255,0.1)" }}>
               Generate
             </button>
           </div>
         )}
+      </div>
       </div>
     </main>
   );
