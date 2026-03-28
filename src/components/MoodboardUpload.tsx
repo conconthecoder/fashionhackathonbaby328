@@ -2,8 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { useDropzone } from "react-dropzone";
-import { Upload, X, Image } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { X } from "lucide-react";
 
 interface MoodboardUploadProps {
   onFileSelected: (file: File) => void;
@@ -22,7 +21,6 @@ export default function MoodboardUpload({
     (acceptedFiles: File[]) => {
       const file = acceptedFiles[0];
       if (!file) return;
-
       const reader = new FileReader();
       reader.onload = (e) => setPreview(e.target?.result as string);
       reader.readAsDataURL(file);
@@ -33,12 +31,7 @@ export default function MoodboardUpload({
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
-    accept: {
-      "image/jpeg": [],
-      "image/png": [],
-      "image/webp": [],
-      "image/gif": [],
-    },
+    accept: { "image/jpeg": [], "image/png": [], "image/webp": [], "image/gif": [] },
     maxFiles: 1,
     maxSize: 10 * 1024 * 1024,
   });
@@ -51,24 +44,17 @@ export default function MoodboardUpload({
 
   if (preview && selectedFile) {
     return (
-      <div className="relative w-full aspect-[4/3] overflow-hidden border border-[#C9A84C]/30 group">
+      <div className="relative w-full aspect-video overflow-hidden border border-white/10 group">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={preview}
-          alt="Moodboard preview"
-          className="w-full h-full object-cover"
-        />
-        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+        <img src={preview} alt="Moodboard" className="w-full h-full object-cover" />
+        <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
           <button
             onClick={handleClear}
-            className="flex items-center gap-2 px-4 py-2 bg-black/80 border border-white/20 text-white text-xs tracking-widest uppercase hover:border-[#C9A84C]/50 transition-colors"
+            className="flex items-center gap-2 px-4 py-2 bg-black border border-white/20 text-white text-xs tracking-widest uppercase hover:border-white/40 transition-colors"
           >
-            <X size={12} />
+            <X size={11} />
             Remove
           </button>
-        </div>
-        <div className="absolute bottom-0 left-0 right-0 px-4 py-2 bg-gradient-to-t from-black/80 to-transparent">
-          <p className="text-xs text-white/60 truncate">{selectedFile.name}</p>
         </div>
       </div>
     );
@@ -77,38 +63,14 @@ export default function MoodboardUpload({
   return (
     <div
       {...getRootProps()}
-      className={cn(
-        "relative w-full aspect-[4/3] border-2 border-dashed cursor-pointer transition-all duration-300",
-        "flex flex-col items-center justify-center gap-4",
-        "hover:border-[#C9A84C]/50 hover:bg-[#C9A84C]/[0.02]",
-        isDragActive
-          ? "border-[#C9A84C] bg-[#C9A84C]/[0.05]"
-          : "border-white/10 bg-white/[0.01]"
-      )}
+      className={`relative w-full aspect-video border cursor-pointer transition-all flex flex-col items-center justify-center gap-3
+        ${isDragActive ? "border-white/40 bg-white/[0.03]" : "border-white/10 bg-white/[0.01] hover:border-white/20"}`}
     >
       <input {...getInputProps()} />
-
-      <div
-        className={cn(
-          "w-14 h-14 flex items-center justify-center border transition-colors duration-300",
-          isDragActive ? "border-[#C9A84C] text-[#C9A84C]" : "border-white/20 text-white/30"
-        )}
-      >
-        {isDragActive ? <Upload size={24} /> : <Image size={24} />}
-      </div>
-
-      <div className="text-center px-8">
-        <p className="text-sm text-white/60">
-          {isDragActive ? "Drop your moodboard here" : "Drag & drop your moodboard"}
-        </p>
-        <p className="text-xs text-white/30 mt-1">
-          or click to browse — PNG, JPG, WEBP up to 10MB
-        </p>
-      </div>
-
-      <p className="text-[10px] tracking-widest uppercase text-white/20">
-        Pinterest screenshots · Instagram saves · Editorial images
+      <p className="text-sm text-white/40">
+        {isDragActive ? "Drop it" : "Click or drag to upload"}
       </p>
+      <p className="text-[11px] text-white/20">PNG, JPG, WEBP — up to 10MB</p>
     </div>
   );
 }
