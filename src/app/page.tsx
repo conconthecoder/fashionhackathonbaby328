@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 
-// Woman in high fashion walking down a clean white runway
-const FASHION_IMAGE = "https://images.unsplash.com/photo-2bWC7RXVlqI?w=1600&q=85";
+// High fashion male model — swap this URL with your own from unsplash.com
+const FASHION_IMAGE = "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=1600&q=85";
 
 export default function Home() {
   const [mode, setMode] = useState<"bw" | "color" | "geo">("bw");
