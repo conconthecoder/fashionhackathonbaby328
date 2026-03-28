@@ -8,130 +8,101 @@ import { useState } from "react";
 interface RecommendationCardProps {
   recommendation: Recommendation;
   index: number;
+  accentColor?: string;
+  generatedImageUrl?: string;
+  imageLoading?: boolean;
 }
 
-export default function RecommendationCard({
-  recommendation: rec,
-  index,
-}: RecommendationCardProps) {
+export default function RecommendationCard({ recommendation: rec, index, accentColor, generatedImageUrl, imageLoading }: RecommendationCardProps) {
   const [saved, setSaved] = useState(false);
   const { product, vibeReason, bodyReason, recommendedSize, confidenceScore } = rec;
-
-  const confidence = Math.round(confidenceScore * 100);
+  const accent = accentColor || "#888";
+  const imageUrl = generatedImageUrl || product.imageUrl;
 
   return (
-    <div
-      className="group relative bg-[#0a0a0a] border border-white/[0.06] hover:border-[#C9A84C]/20 transition-all duration-300"
-      style={{ animationDelay: `${index * 80}ms` }}
-    >
-      {/* Image placeholder */}
-      <div className="relative aspect-[3/4] bg-[#111111] overflow-hidden">
-        {product.imageUrl ? (
+    <div className="group relative" style={{ animationDelay: `${index * 80}ms` }}>
+      {/* Image */}
+      <div className="relative aspect-[3/4] overflow-hidden" style={{ backgroundColor: `${accent}0a` }}>
+        {imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={product.imageUrl}
+            src={imageUrl}
             alt={product.name}
-            className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+            className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500"
           />
+        ) : imageLoading ? (
+          // Generating — shimmer placeholder
+          <div className="w-full h-full flex flex-col items-center justify-center gap-3" style={{ background: `linear-gradient(135deg, ${accent}05, ${accent}0a)` }}>
+            <div className="w-6 h-6 border border-t-transparent rounded-full animate-spin" style={{ borderColor: `${accent}30`, borderTopColor: "transparent" }} />
+            <p className="text-[9px] tracking-widest uppercase" style={{ color: `${accent}30` }}>generating</p>
+          </div>
         ) : (
-          <div className="w-full h-full flex items-center justify-center">
-            <div className="text-center">
-              <p className="text-[10px] tracking-widest uppercase text-white/10 mb-2">{product.category}</p>
-              <p className="text-2xl font-light text-white/5">{product.brand[0]}</p>
-            </div>
-          </div>
-        )}
-
-        {/* Confidence badge */}
-        <div className="absolute top-3 left-3">
-          <div className="flex items-center gap-1.5 px-2 py-1 bg-black/80 border border-[#C9A84C]/20">
-            <div
-              className="w-1.5 h-1.5 rounded-full bg-[#C9A84C]"
-              style={{ opacity: confidenceScore }}
-            />
-            <span className="text-[9px] tracking-widest font-mono text-[#C9A84C]">
-              {confidence}% match
-            </span>
-          </div>
-        </div>
-
-        {/* Save button */}
-        <button
-          onClick={() => setSaved(!saved)}
-          className="absolute top-3 right-3 w-8 h-8 flex items-center justify-center bg-black/60 hover:bg-black/80 transition-colors"
-        >
-          <Heart
-            size={14}
-            className={saved ? "fill-[#C9A84C] text-[#C9A84C]" : "text-white/40"}
-          />
-        </button>
-
-        {/* Available indicator */}
-        {!product.availableInYourSize && (
-          <div className="absolute bottom-0 left-0 right-0 bg-black/70 py-2 text-center">
-            <p className="text-[9px] tracking-widest uppercase text-white/40">
-              May not be in your size
+          <div className="w-full h-full flex flex-col items-center justify-center gap-2">
+            <p className="text-[10px] tracking-widest uppercase" style={{ color: `${accent}40` }}>
+              {product.category}
+            </p>
+            <p className="text-4xl font-light" style={{ color: `${accent}15` }}>
+              {product.brand[0]}
             </p>
           </div>
         )}
+
+        {/* Match score */}
+        <div className="absolute top-3 left-3">
+          <span
+            className="text-[9px] tracking-widest font-mono px-2 py-1"
+            style={{ color: accent, backgroundColor: `${accent}15`, border: `1px solid ${accent}25` }}
+          >
+            {Math.round(confidenceScore * 100)}%
+          </span>
+        </div>
+
+        {/* Save */}
+        <button
+          onClick={() => setSaved(!saved)}
+          className="absolute top-3 right-3 w-7 h-7 flex items-center justify-center bg-black/50 hover:bg-black/70 transition-colors"
+        >
+          <Heart size={12} style={saved ? { fill: accent, color: accent } : { color: "rgba(255,255,255,0.3)" }} />
+        </button>
       </div>
 
       {/* Content */}
-      <div className="p-4">
+      <div className="p-4 border-t" style={{ borderColor: `${accent}12` }}>
         <div className="flex items-start justify-between gap-2 mb-3">
           <div>
-            <p className="text-[10px] tracking-widest uppercase text-white/30 mb-1">
-              {product.brand}
-            </p>
-            <h3 className="text-sm text-white/80 leading-snug">{product.name}</h3>
+            <p className="text-[9px] tracking-widest uppercase text-white/25 mb-0.5">{product.brand}</p>
+            <h3 className="text-xs text-white/65 leading-snug">{product.name}</h3>
           </div>
           <div className="text-right shrink-0">
-            <p className="text-sm font-mono text-white/80">
-              {formatPrice(product.price, product.currency)}
+            <p className="text-xs font-mono text-white/60">{formatPrice(product.price, product.currency)}</p>
+            <p className="text-[9px] font-mono mt-0.5" style={{ color: `${accent}80` }}>{recommendedSize}</p>
+          </div>
+        </div>
+
+        {/* Reasons — one line each */}
+        <div className="space-y-1 mb-3">
+          <p className="text-[10px] text-white/30 leading-relaxed line-clamp-1">
+            <span className="text-[9px] tracking-widest uppercase mr-1.5" style={{ color: `${accent}60` }}>vibe</span>
+            {vibeReason}
+          </p>
+          {bodyReason && bodyReason !== "No measurements provided" && (
+            <p className="text-[10px] text-white/30 leading-relaxed line-clamp-1">
+              <span className="text-[9px] tracking-widest uppercase mr-1.5" style={{ color: `${accent}60` }}>fit</span>
+              {bodyReason}
             </p>
-            <p className="text-[10px] text-[#C9A84C]/60 font-mono mt-0.5">
-              {recommendedSize}
-            </p>
-          </div>
+          )}
         </div>
 
-        {/* Reasoning */}
-        <div className="space-y-2 mb-4">
-          <div className="flex gap-2">
-            <span className="text-[9px] tracking-widest uppercase text-[#C9A84C]/50 shrink-0 pt-0.5">
-              Vibe
-            </span>
-            <p className="text-[11px] text-white/40 leading-relaxed">{vibeReason}</p>
-          </div>
-          <div className="flex gap-2">
-            <span className="text-[9px] tracking-widest uppercase text-[#C9A84C]/50 shrink-0 pt-0.5">
-              Fit
-            </span>
-            <p className="text-[11px] text-white/40 leading-relaxed">{bodyReason}</p>
-          </div>
-        </div>
-
-        {/* Tags */}
-        <div className="flex flex-wrap gap-1 mb-4">
-          {rec.tags.map((tag) => (
-            <span
-              key={tag}
-              className="text-[9px] px-2 py-0.5 border border-white/[0.06] text-white/30 tracking-wide"
-            >
-              {tag}
-            </span>
-          ))}
-        </div>
-
-        {/* CTA */}
         <a
           href={product.productUrl || "#"}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center justify-center gap-2 py-2.5 border border-white/10 text-white/50 text-xs tracking-widest uppercase hover:border-[#C9A84C]/40 hover:text-[#C9A84C]/70 transition-all duration-200 w-full"
+          className="flex items-center justify-center gap-1.5 py-2 text-[10px] tracking-widest uppercase transition-colors border"
+          style={{ borderColor: `${accent}20`, color: `${accent}60` }}
+          onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = `${accent}50`; (e.currentTarget as HTMLElement).style.color = accent; }}
+          onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = `${accent}20`; (e.currentTarget as HTMLElement).style.color = `${accent}60`; }}
         >
-          Shop Now
-          <ExternalLink size={10} />
+          Shop <ExternalLink size={9} />
         </a>
       </div>
     </div>

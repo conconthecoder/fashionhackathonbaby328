@@ -106,11 +106,19 @@ export interface Recommendation {
   tags: string[];
 }
 
+export interface StyleInspiration {
+  name: string;
+  role: string;
+  why: string;
+  keywords: string[];
+}
+
 export interface RecommendationSet {
   id?: string;
   userId?: string;
   styleDNAId: string;
   recommendations: Recommendation[];
+  inspirations?: StyleInspiration[];
   occasion?: string;
   generatedAt: string;
 }

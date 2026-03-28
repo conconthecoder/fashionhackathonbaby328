@@ -6,11 +6,16 @@ export async function POST(req: NextRequest) {
   try {
     const body: AnalyzeVibePayload = await req.json();
 
-    if (!body.vibeWords || body.vibeWords.length !== 3) {
+    if (!body.vibeWords || body.vibeWords.length < 1) {
       return NextResponse.json(
-        { error: "Exactly 3 vibe words are required" },
+        { error: "At least 1 vibe word is required" },
         { status: 400 }
       );
+    }
+
+    // Pad to 3 so agent prompts always have [0], [1], [2]
+    while (body.vibeWords.length < 3) {
+      body.vibeWords.push(body.vibeWords[0]);
     }
 
     const vibeProfile = await analyzeVibe(body);

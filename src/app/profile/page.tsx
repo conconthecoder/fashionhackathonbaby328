@@ -15,17 +15,13 @@ export default function ProfilePage() {
   const [bodyProfile, setBodyProfile] = useState<BodyProfile | null>(null);
   const [styleDNA, setStyleDNA] = useState<StyleDNA | null>(null);
   const [loading, setLoading] = useState(true);
-  const [generating, setGenerating] = useState(false);
 
   useEffect(() => {
     const vibe = sessionStorage.getItem("vibeProfile");
     const body = sessionStorage.getItem("bodyProfile");
     const dna = sessionStorage.getItem("styleDNA");
 
-    if (!vibe || !body) {
-      router.push("/onboarding");
-      return;
-    }
+    if (!vibe || !body) { router.push("/onboarding"); return; }
 
     const parsedVibe: VibeProfile = JSON.parse(vibe);
     const parsedBody: BodyProfile = JSON.parse(body);
@@ -41,30 +37,23 @@ export default function ProfilePage() {
   }, [router]);
 
   const generateStyleDNA = async (vibe: VibeProfile, body: BodyProfile) => {
-    setGenerating(true);
     try {
       const res = await fetch("/api/recommendations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          vibeProfile: vibe,
-          bodyProfile: body,
-          count: 0,
-        }),
+        body: JSON.stringify({ vibeProfile: vibe, bodyProfile: body, count: 0 }),
       });
 
-      if (!res.ok) throw new Error("Failed to generate Style DNA");
+      if (!res.ok) throw new Error();
       const { styleDNA: dna } = await res.json();
-
       sessionStorage.setItem("styleDNA", JSON.stringify(dna));
       setStyleDNA(dna);
-    } catch (e) {
-      console.error(e);
-      const fallbackDNA: StyleDNA = {
+    } catch {
+      const fallback: StyleDNA = {
         vibeProfile: vibe,
         bodyProfile: body,
         headline: `The ${vibe.vibeWords[0]} Profile`,
-        summary: `A ${vibe.formalityLevel} aesthetic built around ${vibe.vibeWords.join(", ")}. ${body.fitAnalysis}`,
+        summary: `${vibe.formalityLevel} aesthetic built around ${vibe.vibeWords.join(", ")}.`,
         keyPieces: ["Tailored trousers", "Structured blazer", "Clean dress shirt"],
         avoidPieces: ["Oversized fits", "Bulky layers"],
         colorRecommendations: body.proportions.colorUndertone === "warm"
@@ -72,21 +61,20 @@ export default function ProfilePage() {
           : ["Charcoal", "White", "Light Blue", "Gray"],
         createdAt: new Date().toISOString(),
       };
-      setStyleDNA(fallbackDNA);
+      setStyleDNA(fallback);
     } finally {
-      setGenerating(false);
       setLoading(false);
     }
   };
 
-  if (loading || generating) {
+  if (loading) {
     return (
       <div className="min-h-screen bg-black flex items-center justify-center">
         <div className="text-center">
-          <div className="w-12 h-12 border border-[#C9A84C]/30 flex items-center justify-center mx-auto mb-6">
-            <div className="w-5 h-5 border-2 border-[#C9A84C] border-t-transparent rounded-full animate-spin" />
+          <div className="w-10 h-10 border border-white/10 flex items-center justify-center mx-auto mb-6">
+            <div className="w-4 h-4 border-2 border-white/40 border-t-transparent rounded-full animate-spin" />
           </div>
-          <p className="text-white/40 text-sm font-light">Building your Style DNA...</p>
+          <p className="text-white/30 text-xs tracking-widest uppercase">Building your Style DNA</p>
         </div>
       </div>
     );
@@ -95,197 +83,149 @@ export default function ProfilePage() {
   if (!vibeProfile || !bodyProfile || !styleDNA) return null;
 
   const m = bodyProfile.measurements;
+  const hasBody = m && m.height;
 
   return (
     <main className="min-h-screen bg-black">
-      {/* Nav */}
       <nav className="flex items-center justify-between px-8 py-5 border-b border-white/[0.04]">
-        <Link href="/" className="flex items-center gap-3">
-          <div className="w-4 h-4 bg-[#C9A84C]" />
-          <span
-            className="text-sm tracking-[0.15em] uppercase text-white/60"
-            style={{ fontFamily: "var(--font-playfair, serif)" }}
-          >
-            FitVision
-          </span>
+        <Link href="/" className="text-xs tracking-[0.2em] uppercase text-white/30 hover:text-white/60 transition-colors">
+          FitVision
         </Link>
-        <Link
-          href="/recommendations"
-          className="px-5 py-2 bg-[#C9A84C] text-black text-[11px] font-semibold tracking-widest uppercase hover:bg-[#E8C97A] transition-colors"
-        >
-          See Recommendations
+        <Link href="/recommendations" className="px-5 py-2 border border-white/20 text-white text-[11px] tracking-widest uppercase hover:bg-white hover:text-black transition-all">
+          Recommendations
         </Link>
       </nav>
 
       <div className="max-w-7xl mx-auto px-8 py-16">
         {/* Header */}
         <div className="mb-16">
-          <div className="flex items-center gap-4 mb-6">
-            <div className="h-[1px] w-8 bg-[#C9A84C]/50" />
-            <span className="text-[10px] tracking-[0.3em] uppercase text-[#C9A84C]/70">
-              Your Style DNA
-            </span>
-          </div>
+          <p className="text-[11px] tracking-[0.3em] uppercase text-white/25 mb-4">Style DNA</p>
           <h1
             className="text-white"
-            style={{
-              fontFamily: "var(--font-playfair, serif)",
-              fontSize: "clamp(2.5rem, 5vw, 4rem)",
-              fontWeight: 400,
-            }}
+            style={{ fontFamily: "var(--font-playfair, serif)", fontSize: "clamp(2.5rem, 5vw, 4rem)", fontWeight: 400 }}
           >
             {styleDNA.headline}
           </h1>
-          <p className="text-white/40 mt-4 max-w-2xl font-light leading-relaxed">
+          <p className="text-white/30 mt-4 max-w-2xl font-light leading-relaxed text-sm">
             {styleDNA.summary}
           </p>
         </div>
 
         <div className="grid lg:grid-cols-3 gap-8">
-          {/* Left: DNA Card */}
           <div className="lg:col-span-1">
             <StyleDNACard styleDNA={styleDNA} />
           </div>
 
-          {/* Right: Analysis + Chat */}
-          <div className="lg:col-span-2 space-y-8">
-            {/* Vibe + Body summary */}
-            <div className="grid sm:grid-cols-2 gap-0 border border-white/[0.06]">
-              {/* Vibe */}
-              <div className="p-6 border-r border-white/[0.06]">
-                <p className="label-sm mb-5">Vibe Profile</p>
-                <div className="flex gap-2 mb-4">
-                  {vibeProfile.vibeWords.map((word, i) => (
-                    <span
-                      key={word}
-                      className="text-xs px-3 py-1 border border-[#C9A84C]/20 text-[#C9A84C]/70 capitalize"
-                    >
+          <div className="lg:col-span-2 space-y-px">
+            {/* Vibe + Body */}
+            <div className="grid sm:grid-cols-2 divide-x divide-white/[0.05] border border-white/[0.05]">
+              <div className="p-6">
+                <p className="text-[10px] tracking-widest uppercase text-white/25 mb-5">Vibe</p>
+                <div className="flex gap-2 flex-wrap mb-5">
+                  {vibeProfile.vibeWords.map((word) => (
+                    <span key={word} className="text-xs px-3 py-1 border border-white/10 text-white/50 capitalize">
                       {word}
                     </span>
                   ))}
                 </div>
-                <div className="space-y-2 text-xs text-white/40">
-                  <p>
-                    <span className="text-white/20 mr-2">Archetypes</span>
-                    {vibeProfile.styleArchetypes.join(", ")}
-                  </p>
-                  <p>
-                    <span className="text-white/20 mr-2">Formality</span>
-                    {vibeProfile.formalityLevel}
-                  </p>
+                <div className="space-y-1.5 text-xs text-white/35">
+                  <p><span className="text-white/15 mr-2">archetypes</span>{vibeProfile.styleArchetypes.join(", ")}</p>
+                  <p><span className="text-white/15 mr-2">formality</span>{vibeProfile.formalityLevel}</p>
                 </div>
-                {/* Color palette */}
                 <div className="flex gap-1 mt-4">
-                  {[...vibeProfile.colorPalette.primary, ...vibeProfile.colorPalette.accent]
-                    .slice(0, 6)
-                    .map((c, i) => (
-                      <div
-                        key={i}
-                        className="w-6 h-6 border border-black/20"
-                        style={{ backgroundColor: c }}
-                        title={c}
-                      />
-                    ))}
-                </div>
-              </div>
-
-              {/* Body */}
-              <div className="p-6">
-                <p className="label-sm mb-5">Body Profile</p>
-                <div className="grid grid-cols-2 gap-x-4 gap-y-3">
-                  {[
-                    { label: "Height", value: heightToFeetInches(m.height) },
-                    { label: "Suit", value: `${m.suitUS}` },
-                    { label: "Waist", value: `${m.waist}"` },
-                    { label: "Inseam", value: `${m.inseam}"` },
-                    { label: "Body Type", value: bodyProfile.proportions.bodyType },
-                    { label: "Undertone", value: bodyProfile.proportions.colorUndertone },
-                  ].map((stat) => (
-                    <div key={stat.label}>
-                      <p className="text-[9px] tracking-widest uppercase text-white/20 mb-0.5">
-                        {stat.label}
-                      </p>
-                      <p className="text-xs font-mono text-[#C9A84C]">{stat.value}</p>
-                    </div>
+                  {[...vibeProfile.colorPalette.primary, ...vibeProfile.colorPalette.accent].slice(0, 6).map((c, i) => (
+                    <div key={i} className="w-5 h-5" style={{ backgroundColor: c }} title={c} />
                   ))}
                 </div>
               </div>
+
+              <div className="p-6">
+                <p className="text-[10px] tracking-widest uppercase text-white/25 mb-5">Body</p>
+                {hasBody ? (
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+                    {[
+                      { label: "height", value: heightToFeetInches(m.height) },
+                      { label: "suit", value: m.suitUS || "—" },
+                      { label: "waist", value: m.waist ? `${m.waist}"` : "—" },
+                      { label: "inseam", value: m.inseam ? `${m.inseam}"` : "—" },
+                      { label: "type", value: bodyProfile.proportions.bodyType },
+                      { label: "undertone", value: bodyProfile.proportions.colorUndertone },
+                    ].map((s) => (
+                      <div key={s.label}>
+                        <p className="text-[9px] tracking-widest uppercase text-white/20 mb-0.5">{s.label}</p>
+                        <p className="text-xs font-mono text-white/60">{s.value}</p>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div>
+                    <p className="text-xs text-white/25 mb-4">No measurements added.</p>
+                    <Link href="/onboarding" className="text-xs tracking-widest uppercase text-white/40 underline underline-offset-4 hover:text-white/70 transition-colors">
+                      Add measurements →
+                    </Link>
+                  </div>
+                )}
+              </div>
             </div>
 
-            {/* Key pieces + avoid */}
-            <div className="grid sm:grid-cols-2 gap-0 border border-white/[0.06]">
-              <div className="p-6 border-r border-white/[0.06]">
-                <p className="label-sm mb-4">Key Pieces</p>
+            {/* Key pieces */}
+            <div className="grid sm:grid-cols-2 divide-x divide-white/[0.05] border border-white/[0.05]">
+              <div className="p-6">
+                <p className="text-[10px] tracking-widest uppercase text-white/25 mb-4">Key Pieces</p>
                 <ul className="space-y-2">
                   {styleDNA.keyPieces.map((piece) => (
-                    <li key={piece} className="flex items-center gap-3 text-sm text-white/50">
-                      <div className="w-1 h-1 bg-[#C9A84C] rounded-full shrink-0" />
+                    <li key={piece} className="flex items-center gap-3 text-sm text-white/40">
+                      <div className="w-1 h-1 bg-white/20 rounded-full shrink-0" />
                       {piece}
                     </li>
                   ))}
                 </ul>
               </div>
               <div className="p-6">
-                <p className="label-sm mb-4">Colors for You</p>
-                <div className="flex flex-wrap gap-2">
+                <p className="text-[10px] tracking-widest uppercase text-white/25 mb-4">Colors</p>
+                <div className="flex flex-wrap gap-1.5 mb-4">
                   {styleDNA.colorRecommendations.map((color) => (
-                    <span
-                      key={color}
-                      className="text-xs px-3 py-1 border border-white/[0.06] text-white/50"
-                    >
+                    <span key={color} className="text-xs px-2.5 py-1 border border-white/[0.07] text-white/40">
                       {color}
                     </span>
                   ))}
                 </div>
-                <p className="mt-4 text-xs text-white/30 leading-relaxed">
-                  {bodyProfile.colorTheory}
-                </p>
+                {hasBody && (
+                  <p className="text-xs text-white/25 leading-relaxed">{bodyProfile.colorTheory}</p>
+                )}
               </div>
             </div>
 
             {/* Fit analysis */}
-            <div className="p-6 border border-white/[0.06] bg-[#0a0a0a]">
-              <p className="label-sm mb-3">Fit Analysis</p>
-              <p className="text-sm text-white/40 leading-relaxed">
-                {bodyProfile.fitAnalysis}
-              </p>
-            </div>
+            {hasBody && (
+              <div className="p-6 border border-white/[0.05]">
+                <p className="text-[10px] tracking-widest uppercase text-white/25 mb-3">Fit Analysis</p>
+                <p className="text-sm text-white/35 leading-relaxed">{bodyProfile.fitAnalysis}</p>
+              </div>
+            )}
 
-            {/* CTA */}
-            <div className="flex gap-4">
+            {/* CTAs */}
+            <div className="flex gap-3 pt-2">
               <Link href="/recommendations" className="flex-1">
-                <Button variant="gold" className="w-full">
-                  See My Recommendations →
-                </Button>
+                <Button variant="primary" className="w-full">See Recommendations →</Button>
               </Link>
               <Link href="/onboarding">
-                <Button variant="secondary">Edit Profile</Button>
+                <Button variant="secondary">Edit</Button>
               </Link>
             </div>
           </div>
         </div>
 
-        {/* Chat section */}
+        {/* Chat */}
         <div className="mt-16">
-          <div className="mb-8">
-            <div className="flex items-center gap-4 mb-4">
-              <div className="h-[1px] w-8 bg-[#C9A84C]/50" />
-              <span className="text-[10px] tracking-[0.3em] uppercase text-[#C9A84C]/70">
-                AI Stylist
-              </span>
-            </div>
-            <h2
-              className="text-white"
-              style={{
-                fontFamily: "var(--font-playfair, serif)",
-                fontSize: "1.75rem",
-                fontWeight: 400,
-              }}
-            >
-              Ask your stylist
-            </h2>
-          </div>
-          <div style={{ height: "500px" }}>
+          <p className="text-[11px] tracking-[0.3em] uppercase text-white/25 mb-3">AI Stylist</p>
+          <h2
+            className="text-white mb-8"
+            style={{ fontFamily: "var(--font-playfair, serif)", fontSize: "1.5rem", fontWeight: 400 }}
+          >
+            Ask anything.
+          </h2>
+          <div style={{ height: "480px" }}>
             <AIStyleChat styleDNA={styleDNA} />
           </div>
         </div>
